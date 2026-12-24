@@ -1,0 +1,64 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "shapesnip"
+description = "Take screenshots in any shape, copy the text inside them, and select objects with one click."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dynamic = ["version"]
+keywords = ["screenshot", "snipping tool", "ocr", "lasso", "segment anything"]
+classifiers = [
+    "Environment :: X11 Applications :: Qt",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Graphics :: Capture :: Screen Capture",
+]
+dependencies = [
+    "PySide6-Essentials>=6.8,<7",
+    "numpy>=2,<3",
+    "opencv-python-headless>=4.10,<6",
+    "onnxruntime>=1.20,<2",
+    "certifi",
+    "winrt-runtime>=4,<5; sys_platform == 'win32'",
+    "winrt-Windows.Foundation; sys_platform == 'win32'",
+    "winrt-Windows.Foundation.Collections; sys_platform == 'win32'",
+    "winrt-Windows.Globalization; sys_platform == 'win32'",
+    "winrt-Windows.Graphics.Imaging; sys_platform == 'win32'",
+    "winrt-Windows.Media.Ocr; sys_platform == 'win32'",
+    "winrt-Windows.Storage.Streams; sys_platform == 'win32'",
+    "pyobjc-framework-Cocoa>=11; sys_platform == 'darwin'",
+    "pyobjc-framework-Quartz>=11; sys_platform == 'darwin'",
+    "pyobjc-framework-Vision>=11; sys_platform == 'darwin'",
+    "quickmachotkey; sys_platform == 'darwin'",
+    "python-xlib>=0.33; sys_platform == 'linux'",
+    "jeepney>=0.8; sys_platform == 'linux'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.17,<0.18"]
+build = ["pyinstaller>=6.11,<7", "pillow"]
+
+[project.gui-scripts]
+shapesnip = "shapesnip.app:main"
+
+[tool.hatch.version]
+path = "shapesnip/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["shapesnip"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

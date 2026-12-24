@@ -1,0 +1,11 @@
+# Changelog
+
+## 1.0.0
+
+First release.
+
+- Capture in rectangles, ellipses, polygons, freehand shapes and ten ready-made stencils
+- Combine several shapes, or cut one out of another
+- Smart select, with an optional AI model for one-click objects
+- Copy the text inside a shape
+- Outline and shadow styling, pinned snips, and a searchable history

@@ -106,3 +106,20 @@ def test_system_engine():
         pytest.skip("This machine has no OCR language installed")
     text = compose(engines[0].recognize(page("Bring water and 3 maps", size=30)))
     assert "water" in text
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
+def test_windows_recognition_runs_where_waiting_is_allowed():
+    """Qt puts the main thread in a mode where Windows refuses to wait for a result."""
+    import ctypes
+
+    from shapesnip.ocr import windows
+
+    def apartment():
+        kind, qualifier = ctypes.c_int(-1), ctypes.c_int(-1)
+        ctypes.windll.ole32.CoGetApartmentType(ctypes.byref(kind), ctypes.byref(qualifier))
+        return kind.value
+
+    multi_threaded = 1
+    assert apartment() != multi_threaded
+    assert windows._worker.submit(apartment).result(10) == multi_threaded

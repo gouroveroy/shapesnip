@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from concurrent.futures import ThreadPoolExecutor
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
@@ -23,17 +24,22 @@ _TAGS = {
 
 
 def _start_com() -> None:
-    try:
-        init_apartment(ApartmentType.MULTI_THREADED)
-    except OSError:
-        pass  # this thread is already set up
+    init_apartment(ApartmentType.MULTI_THREADED)
+
+
+# Windows only lets a thread wait for a result if it is in a "multi-threaded apartment".
+# Qt puts the main thread in a single-threaded one, so all recognition runs on this thread.
+_worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="windows-ocr", initializer=_start_com)
 
 
 class WindowsOcr(OcrEngine):
     name = "Windows OCR"
 
     def __init__(self, languages: str = ""):
-        _start_com()
+        self._engine = _worker.submit(self._create, languages).result()
+
+    @staticmethod
+    def _create(languages: str) -> WinRtEngine:
         engine = None
         codes = [part for part in re.split(r"[+,\s]+", languages) if part]
         for code in codes:
@@ -47,10 +53,17 @@ class WindowsOcr(OcrEngine):
             engine = WinRtEngine.try_create_from_user_profile_languages()
         if engine is None:
             raise OcrError("Windows has no OCR language installed.")
-        self._engine = engine
+        return engine
 
     def recognize(self, image: QImage) -> list[Word]:
-        _start_com()
+        try:
+            return _worker.submit(self._read, image).result()
+        except (OSError, RuntimeError) as error:
+            if isinstance(error, OcrError):
+                raise
+            raise OcrError(f"Windows OCR failed: {error}") from error
+
+    def _read(self, image: QImage) -> list[Word]:
         scale = 2.0 if max(image.width(), image.height()) < 1200 else 1.0
         limit = WinRtEngine.max_image_dimension
         scale = min(scale, limit / image.width(), limit / image.height())
@@ -61,11 +74,8 @@ class WindowsOcr(OcrEngine):
             width, height, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation
         ).convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
         pixels = bytes(ready.constBits())  # 4 bytes a pixel, so rows have no padding
-        try:
-            bitmap = SoftwareBitmap.create_copy_from_buffer(pixels, BitmapPixelFormat.BGRA8, width, height)
-            result = self._engine.recognize_async(bitmap).get()
-        except OSError as error:
-            raise OcrError(f"Windows OCR failed: {error}") from error
+        bitmap = SoftwareBitmap.create_copy_from_buffer(pixels, BitmapPixelFormat.BGRA8, width, height)
+        result = self._engine.recognize_async(bitmap).get()
         words = []
         for number, line in enumerate(result.lines):
             for word in line.words:

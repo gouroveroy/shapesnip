@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- Windows: fixed the text recognition error that stopped the Windows app from being built
+
 ## 1.0.0
 
 First release.
